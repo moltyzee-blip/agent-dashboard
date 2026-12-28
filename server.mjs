@@ -19,7 +19,7 @@ async function build() {
   const now = Date.now(), errors = [];
   const attempt = async (name, fn, empty) => { try { return await fn(); } catch (e) { errors.push({ name, message: e.message }); console.error(name, e); return empty; } };
   await attempt('Grok Bot', () => grok.refresh());
-  const claude = await attempt('Claude Code', () => claudeAgents(now, { linkFor: grok.linkFor }), { agents: [], liveCount: 0 });
+  const claude = await attempt('Claude Code', () => claudeAgents(now, { linkAll: grok.linkAll }), { agents: [], liveCount: 0 });
   const bot = await attempt('Grok Bot', () => grok.botAgents(now), { agents: [] });
   const built = await attempt('Grok Build', () => grok.buildAgents(now), { agents: [] });
   const agents = [...claude.agents, ...bot.agents, ...built.agents], byId = new Map(agents.map(a => [a.id, a]));

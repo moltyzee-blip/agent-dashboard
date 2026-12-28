@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { mask, oneLine, strip, bump, BUCKET } from '../lib/util.mjs';
 import { Transcript, cleanPrompt, describeTool } from '../lib/claude.mjs';
-import { pickRequest, entryOf } from '../lib/grok.mjs';
+import { linkWorkers, pickRequest, entryOf } from '../lib/grok.mjs';
 
 const iso = n => new Date(1.8e12 + n * 1000).toISOString();
 const line = o => JSON.stringify(o) + '\n';
@@ -37,9 +37,23 @@ test('tokens are counted once per message, and interruptions are not "finished"'
   const t = new Transcript(tmp(user(0, 'Go') + bot(1, 'm1', [{ type: 'text', text: 'a' }], null, 40) + bot(1, 'm1', [{ type: 'text', text: 'b' }], 'end_turn', 40) + user(2, 'More') + user(3, '[Request interrupted by user]'))); t.update();
   assert.equal(t.out, 40); assert.equal(t.interrupted, true);
 });
-test('a worker is matched to the shell call that was running when it started', () => {
-  const r = new Map([['early', [{ start: 1000, end: 2000 }]], ['owner', [{ start: 50000, end: 900000 }]], ['near', [{ start: 59000, end: 59100 }]]]);
-  assert.equal(pickRequest(r, 60000), 'owner'); assert.equal(pickRequest(new Map([['later', [{ start: 99000, end: 99100 }]]]), 60000), null);
+test('a worker is matched to the command that launched it, not a longer one already running', () => {
+  const r = new Map([['long', [{ start: 1000, end: 900000 }]], ['owner', [{ start: 58000, end: 80000 }]], ['near', [{ start: 59000, end: 59100 }]]]);
+  assert.equal(pickRequest(r, 60000).id, 'owner'); assert.equal(pickRequest(r, 200000), null);
+  assert.equal(pickRequest(new Map([['background', [{ start: 58000, end: 58200 }]]]), 60000).id, 'background');
+});
+test('a wrong early match is corrected once the real launch is logged', () => {
+  const other = ['r1', [{ start: 57000, end: 57100 }]], real = ['r2', [{ start: 58000, end: 170000 }]], w = { id: 'w', start: 60000, cwd: '/tmp/watch-app' };
+  const link = (o, x = {}) => linkWorkers([{ ...w, ...x }], { requests: new Map([other]), owners: new Map([['r1', 'A'], ['r2', 'B']]), texts: new Map(), saved: {}, ...o }).get('w');
+  const early = link({}, { live: true }); assert.equal(early.agent, 'A'); assert.notEqual(early.how, 'launch');
+  assert.equal(link({ texts: new Map([['B', 'working in watch-app']]) }, { live: true }).agent, 'B');
+  const late = link({ requests: new Map([other, real]), saved: { w: early } }); assert.deepEqual(late, { agent: 'B', how: 'launch', req: 'r2' });
+  assert.equal(link({ requests: new Map(), saved: { w: late } }).agent, 'B');
+});
+test('workers from one launch share an agent when only one names its folder', () => {
+  const requests = new Map([['r', [{ start: 58000, end: 99000 }, { start: 158000, end: 199000 }]]]);
+  const got = linkWorkers([{ id: 'home', start: 60000, cwd: os.homedir() }, { id: 'proj', start: 160000, cwd: '/tmp/watch-app' }], { requests, owners: new Map(), texts: new Map([['B', 'see watch-app']]), saved: { home: { agent: 'A', how: 'request' } } });
+  assert.equal(got.get('proj').agent, 'B'); assert.equal(got.get('home').agent, 'B');
 });
 test('Grok entries map to the feed, and answered questions stop asking', () => {
   assert.equal(entryOf({ kind: 'message', role: 'user', content: 'hi', timestampMs: 5 }).kind, 'prompt');

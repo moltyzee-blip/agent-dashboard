@@ -55,7 +55,8 @@ const bots = [
 blob('roster.last-roster', { rows: bots.map(([name, ago, unread], i) => ({ id: id(100 + i), name, description: 'Demo agent', unreadCount: unread, lastActivityAt: now - ago * MIN, createdAt: now - 9e8 })) });
 bots.forEach(([, , , entries], i) => blob('transcript.replicas.' + id(100 + i), { entries }));
 blob('weekly-usage.cache', { reading: { readAtMs: now, usage: { percentUsed: 31, nextResetMs: now + 3 * 864e5, grokPlanLabel: 'Demo' } } });
-write('.grokbot/local-exec-daemon.log', Array.from({ length: 60 }, (_, i) => JSON.stringify({ serverRequestId: 'req-shop', startEpochMs: now - (42 - i * 0.7) * MIN, durationMs: 900, outcome: 'ok' })).join('\n') + '\n');
+// The first three are the commands that launched the workers above.
+write('.grokbot/local-exec-daemon.log', [...[40, 18, 16].map(m => [now - m * MIN - 2000, 3000]), ...Array.from({ length: 60 }, (_, i) => [now - (42 - i * 0.7) * MIN, 900])].map(([startEpochMs, durationMs]) => JSON.stringify({ serverRequestId: 'req-shop', startEpochMs, durationMs, outcome: 'ok' })).join('\n') + '\n');
 
 const db = new DatabaseSync(at('Library/Application Support/Cursor/User/globalStorage/state.vscdb'));
 db.exec('create table composerHeaders (composerId text, createdAt int, lastUpdatedAt int, isArchived int, isSubagent int, recency int, value text); create table cursorDiskKV (key text, value blob); create table ItemTable (key text, value blob)');

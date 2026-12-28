@@ -2,7 +2,7 @@
   "name": "agent-dashboard",
   "displayName": "Agent Dashboard",
   "description": "See every Claude Code session and Grok agent on your Mac: what is running, what needs you, and what finished.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": "local",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/moltyzee-blip/agent-dashboard.git" },
