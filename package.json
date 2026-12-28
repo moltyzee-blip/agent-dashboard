@@ -1,0 +1,36 @@
+{
+  "name": "agent-dashboard",
+  "displayName": "Agent Dashboard",
+  "description": "See every Claude Code session and Grok agent on your Mac: what is running, what needs you, and what finished.",
+  "version": "1.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/moltyzee-blip/agent-dashboard.git" },
+  "private": true,
+  "icon": "media/icon.png",
+  "categories": ["Visualization", "Other"],
+  "keywords": ["agents", "claude code", "grok", "dashboard"],
+  "engines": { "vscode": "^1.102.0" },
+  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true },
+  "contributes": {
+    "configuration": {
+      "title": "Agent Dashboard",
+      "properties": {
+        "agentDashboard.port": { "type": "number", "default": 4777, "minimum": 1024, "maximum": 65535, "scope": "machine", "description": "Port the dashboard uses on this Mac. Reload the window after changing it." }
+      }
+    },
+    "viewsContainers": { "activitybar": [{ "id": "agent-dashboard", "title": "Agents", "icon": "media/agents.svg" }] },
+    "views": { "agent-dashboard": [{ "type": "webview", "id": "agentDashboard.view", "name": "Agents" }] },
+    "commands": [
+      { "command": "agentDashboard.show", "title": "Show Side Panel", "category": "Agents" },
+      { "command": "agentDashboard.openTab", "title": "Open in Editor Tab", "category": "Agents", "icon": "$(link-external)" },
+      { "command": "agentDashboard.openBrowser", "title": "Open in Browser", "category": "Agents" },
+      { "command": "agentDashboard.stop", "title": "Stop Dashboard", "category": "Agents" }
+    ],
+    "menus": { "view/title": [{ "command": "agentDashboard.openTab", "when": "view == agentDashboard.view", "group": "navigation" }] }
+  },
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs", "package": "./scripts/package.sh", "demo": "node scripts/demo.mjs" }
+}
